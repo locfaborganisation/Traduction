@@ -1,0 +1,127 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # --- Infrastructure et presentation (autowires)
+    App\Speech\Infrastructure\:
+        resource: '../../src/Speech/Infrastructure/'
+        exclude: '../../src/Speech/Infrastructure/Persistence/Doctrine/Entity/'
+
+    App\Speech\Presentation\:
+        resource: '../../src/Speech/Presentation/'
+
+    App\Speech\Presentation\Json\:
+        resource: '../../src/Speech/Presentation/Json/'
+        shared: false
+
+    App\Speech\Infrastructure\Http\HttpSpeechSynthesizer:
+        arguments:
+            $ttsBaseUrl: '%env(TTS_BASE_URL)%'
+
+    App\Speech\Infrastructure\Storage\LocalAudioStorage:
+        arguments:
+            $directory: '%env(AUDIO_STORAGE_DIR)%'
+
+    # --- Ports du domaine -> adapters
+    App\Speech\Domain\AudioClip\Service\SpeechSynthesizer:
+        alias: App\Speech\Infrastructure\Http\HttpSpeechSynthesizer
+    App\Speech\Domain\AudioClip\Service\AudioStorage:
+        alias: App\Speech\Infrastructure\Storage\LocalAudioStorage
+    App\Speech\Domain\AudioClip\Service\Command\AudioClipRegisterCommand:
+        alias: App\Speech\Infrastructure\Persistence\Doctrine\Repository\DoctrineAudioClipRepository
+    App\Speech\Domain\AudioClip\Service\Command\AudioClipRemoveCommand:
+        alias: App\Speech\Infrastructure\Persistence\Doctrine\Repository\DoctrineAudioClipRepository
+    App\Speech\Domain\AudioClip\Service\ExistenceVerification\AudioClipExistenceVerification:
+        alias: App\Speech\Infrastructure\Persistence\Doctrine\Repository\DoctrineAudioClipRepository
+    App\Speech\Domain\AudioClip\Service\Query\SpokenWordQuery:
+        alias: App\Speech\Infrastructure\Persistence\Doctrine\Repository\DbalSpokenWordQuery
+
+    # --- Domaine : Generate = validation de requete > transaction > interactor
+    speech.clip_generate.request_validator:
+        class: App\Speech\Domain\AudioClip\UseCase\Generate\ClipGenerateRequestValidator
+    speech.clip_generate.interactor:
+        class: App\Speech\Domain\AudioClip\UseCase\Generate\ClipGenerateInteractor
+        arguments:
+            - '@App\Shared\Domain\Identifier\IdentifierGenerator'
+            - '@App\Shared\Domain\Clock\Clock'
+            - '@App\Speech\Domain\AudioClip\Service\Query\SpokenWordQuery'
+            - '@App\Speech\Domain\AudioClip\Service\SpeechSynthesizer'
+            - '@App\Speech\Domain\AudioClip\Service\AudioStorage'
+            - '@App\Speech\Domain\AudioClip\Service\Command\AudioClipRegisterCommand'
+    speech.clip_generate.with_transaction:
+        class: App\Speech\Domain\AudioClip\UseCase\Generate\ClipGenerateUseCaseWithTransaction
+        arguments: ['@speech.clip_generate.interactor', '@App\Shared\Domain\Transaction\Transaction']
+    speech.clip_generate.with_request_validation:
+        class: App\Speech\Domain\AudioClip\UseCase\Generate\ClipGenerateUseCaseWithRequestValidation
+        arguments: ['@speech.clip_generate.with_transaction', '@speech.clip_generate.request_validator']
+    App\Speech\Domain\AudioClip\UseCase\Generate\ClipGenerateUseCase:
+        alias: speech.clip_generate.with_request_validation
+
+    # --- Domaine : Upload (meme empilement)
+    speech.clip_upload.request_validator:
+        class: App\Speech\Domain\AudioClip\UseCase\Upload\ClipUploadRequestValidator
+    speech.clip_upload.interactor:
+        class: App\Speech\Domain\AudioClip\UseCase\Upload\ClipUploadInteractor
+        arguments:
+            - '@App\Shared\Domain\Identifier\IdentifierGenerator'
+            - '@App\Shared\Domain\Clock\Clock'
+            - '@App\Speech\Domain\AudioClip\Service\Query\SpokenWordQuery'
+            - '@App\Speech\Domain\AudioClip\Service\AudioStorage'
+            - '@App\Speech\Domain\AudioClip\Service\Command\AudioClipRegisterCommand'
+    speech.clip_upload.with_transaction:
+        class: App\Speech\Domain\AudioClip\UseCase\Upload\ClipUploadUseCaseWithTransaction
+        arguments: ['@speech.clip_upload.interactor', '@App\Shared\Domain\Transaction\Transaction']
+    speech.clip_upload.with_request_validation:
+        class: App\Speech\Domain\AudioClip\UseCase\Upload\ClipUploadUseCaseWithRequestValidation
+        arguments: ['@speech.clip_upload.with_transaction', '@speech.clip_upload.request_validator']
+    App\Speech\Domain\AudioClip\UseCase\Upload\ClipUploadUseCase:
+        alias: speech.clip_upload.with_request_validation
+
+    # --- Domaine : GenerateMissing = validation de requete > interactor (qui appelle Generate, transaction par mot)
+    speech.clip_generate_missing.request_validator:
+        class: App\Speech\Domain\AudioClip\UseCase\GenerateMissing\ClipGenerateMissingRequestValidator
+    speech.clip_generate_missing.interactor:
+        class: App\Speech\Domain\AudioClip\UseCase\GenerateMissing\ClipGenerateMissingInteractor
+        arguments:
+            - '@App\Speech\Domain\AudioClip\Service\Query\SpokenWordQuery'
+            - '@App\Speech\Domain\AudioClip\UseCase\Generate\ClipGenerateUseCase'
+    speech.clip_generate_missing.with_request_validation:
+        class: App\Speech\Domain\AudioClip\UseCase\GenerateMissing\ClipGenerateMissingUseCaseWithRequestValidation
+        arguments: ['@speech.clip_generate_missing.interactor', '@speech.clip_generate_missing.request_validator']
+    App\Speech\Domain\AudioClip\UseCase\GenerateMissing\ClipGenerateMissingUseCase:
+        alias: speech.clip_generate_missing.with_request_validation
+
+    # --- Domaine : RemoveOfWord (appele dans la transaction de suppression du mot)
+    speech.clip_remove_of_word.interactor:
+        class: App\Speech\Domain\AudioClip\UseCase\RemoveOfWord\ClipRemoveOfWordInteractor
+        arguments:
+            - '@App\Speech\Domain\AudioClip\Service\Command\AudioClipRemoveCommand'
+            - '@App\Speech\Domain\AudioClip\Service\AudioStorage'
+    App\Speech\Domain\AudioClip\UseCase\RemoveOfWord\ClipRemoveOfWordUseCase:
+        alias: speech.clip_remove_of_word.interactor
+
+    # --- Domaine : RegisterLegacy = transaction > interactor
+    speech.clip_register_legacy.interactor:
+        class: App\Speech\Domain\AudioClip\UseCase\RegisterLegacy\ClipRegisterLegacyInteractor
+        arguments:
+            - '@App\Shared\Domain\Identifier\IdentifierGenerator'
+            - '@App\Shared\Domain\Clock\Clock'
+            - '@App\Speech\Domain\AudioClip\Service\ExistenceVerification\AudioClipExistenceVerification'
+            - '@App\Speech\Domain\AudioClip\Service\Command\AudioClipRegisterCommand'
+    speech.clip_register_legacy.with_transaction:
+        class: App\Speech\Domain\AudioClip\UseCase\RegisterLegacy\ClipRegisterLegacyUseCaseWithTransaction
+        arguments: ['@speech.clip_register_legacy.interactor', '@App\Shared\Domain\Transaction\Transaction']
+    App\Speech\Domain\AudioClip\UseCase\RegisterLegacy\ClipRegisterLegacyUseCase:
+        alias: speech.clip_register_legacy.with_transaction
+
+    # --- Domaine : lectures
+    speech.audio_file_retrieve.interactor:
+        class: App\Speech\Domain\AudioClip\UseCase\RetrieveFile\AudioFileRetrieveInteractor
+        arguments: ['@App\Speech\Domain\AudioClip\Service\AudioStorage']
+    App\Speech\Domain\AudioClip\UseCase\RetrieveFile\AudioFileRetrieveUseCase:
+        alias: speech.audio_file_retrieve.interactor
+    speech.voice_list.interactor:
+        class: App\Speech\Domain\Voice\UseCase\List\VoiceListInteractor
+    App\Speech\Domain\Voice\UseCase\List\VoiceListUseCase:
+        alias: speech.voice_list.interactor

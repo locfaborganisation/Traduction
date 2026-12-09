@@ -1,0 +1,5 @@
+vendor
+var
+.git
+.phpunit.cache
+.php-cs-fixer.cache

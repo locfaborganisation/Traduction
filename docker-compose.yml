@@ -1,0 +1,65 @@
+name: darija
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: darija
+      MYSQL_USER: darija
+      MYSQL_PASSWORD: darija
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_as_ci"]
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  tts:
+    build: ./tts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=2).status == 200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      tts:
+        condition: service_healthy
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: mysql://darija:darija@db:3306/darija?serverVersion=8.4.0&charset=utf8mb4
+      PUBLIC_BASE_URL: http://localhost:8090
+      TTS_BASE_URL: http://tts:8000
+      CORS_ALLOW_ORIGIN: '^http://(localhost|127\.0\.0\.1):3060$$'
+    ports:
+      - "8090:80"
+    volumes:
+      - audio_data:/app/var/audio
+
+  front:
+    profiles: ["full"]
+    build: ./front
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NUXT_PUBLIC_API_BASE_URL: http://localhost:8090
+      PORT: "3000"
+    ports:
+      - "3060:3000"
+
+volumes:
+  db_data:
+  audio_data:
