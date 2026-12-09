@@ -1,0 +1,24 @@
+imports:
+    - { resource: services/shared.yaml }
+    - { resource: services/vocabulary.yaml }
+    - { resource: services/speech.yaml }
+
+parameters:
+    app.public_base_url: '%env(PUBLIC_BASE_URL)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+when@test:
+    services:
+        # Doubles de test : pas de sidecar TTS ni de disque pendant les tests.
+        App\Tests\Double\InMemorySpeechSynthesizer:
+            public: true
+        App\Tests\Double\InMemoryAudioStorage:
+            public: true
+        App\Speech\Domain\AudioClip\Service\SpeechSynthesizer:
+            alias: App\Tests\Double\InMemorySpeechSynthesizer
+        App\Speech\Domain\AudioClip\Service\AudioStorage:
+            alias: App\Tests\Double\InMemoryAudioStorage

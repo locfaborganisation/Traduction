@@ -1,0 +1,159 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # --- Infrastructure et presentation (autowires)
+    App\Vocabulary\Infrastructure\:
+        resource: '../../src/Vocabulary/Infrastructure/'
+        exclude: '../../src/Vocabulary/Infrastructure/Persistence/Doctrine/Entity/'
+
+    App\Vocabulary\Presentation\:
+        resource: '../../src/Vocabulary/Presentation/'
+
+    # Un presenter garde la reponse d'une requete : une instance par injection.
+    App\Vocabulary\Presentation\Json\:
+        resource: '../../src/Vocabulary/Presentation/Json/'
+        shared: false
+
+    App\Vocabulary\Infrastructure\Symfony\Command\ImportVocabularyCommand:
+        arguments:
+            $defaultDirectory: '%env(VOCABULARY_DATA_DIR)%'
+
+    # --- Ports du domaine -> adapters
+    App\Vocabulary\Domain\Category\Service\Command\CategoryEnsureCommand:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Category\DoctrineCategoryRepository
+    App\Vocabulary\Domain\Category\Service\ExistenceVerification\CategoryExistenceVerification:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Category\DoctrineCategoryRepository
+    App\Vocabulary\Domain\Category\Service\Query\CategoryListQuery:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Category\DbalCategoryListQuery
+    App\Vocabulary\Domain\Word\Service\Command\WordRegisterCommand:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DoctrineWordRepository
+    App\Vocabulary\Domain\Word\Service\Command\WordUpdateCommand:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DoctrineWordRepository
+    App\Vocabulary\Domain\Word\Service\Command\WordRemoveCommand:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DoctrineWordRepository
+    App\Vocabulary\Domain\Word\Service\ExistenceVerification\WordExistenceVerification:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DoctrineWordRepository
+    App\Vocabulary\Domain\Word\Service\Query\WordListQuery:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DbalWordQueryRepository
+    App\Vocabulary\Domain\Word\Service\Query\WordRetrieveQuery:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DbalWordQueryRepository
+    App\Vocabulary\Domain\Word\Service\Query\VocabularyStatsQuery:
+        alias: App\Vocabulary\Infrastructure\Persistence\Doctrine\Repository\Word\DbalWordQueryRepository
+    App\Vocabulary\Domain\Word\UseCase\Remove\Service\WordAudioCleanup:
+        alias: App\Vocabulary\Infrastructure\Symfony\Adapter\SpeechWordAudioCleanup
+
+    # --- Domaine : validateurs
+    vocabulary.word_fields_validator:
+        class: App\Vocabulary\Domain\Word\Service\Validation\WordFieldsValidator
+    vocabulary.word_list.request_validator:
+        class: App\Vocabulary\Domain\Word\UseCase\List\WordListRequestValidator
+
+    # --- Domaine : Register = validation de requete > transaction > politique > interactor
+    vocabulary.word_register.request_validator:
+        class: App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterRequestValidator
+        arguments: ['@vocabulary.word_fields_validator']
+    vocabulary.word_register.policy_validator:
+        class: App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterPolicyValidator
+        arguments:
+            - '@App\Vocabulary\Domain\Category\Service\ExistenceVerification\CategoryExistenceVerification'
+            - '@App\Vocabulary\Domain\Word\Service\ExistenceVerification\WordExistenceVerification'
+    vocabulary.word_register.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterInteractor
+        arguments:
+            - '@App\Shared\Domain\Identifier\IdentifierGenerator'
+            - '@App\Vocabulary\Domain\Word\Service\Command\WordRegisterCommand'
+            - '@App\Vocabulary\Domain\Word\Service\Query\WordRetrieveQuery'
+    vocabulary.word_register.with_policy_validation:
+        class: App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterUseCaseWithPolicyValidation
+        arguments: ['@vocabulary.word_register.interactor', '@vocabulary.word_register.policy_validator']
+    vocabulary.word_register.with_transaction:
+        class: App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterUseCaseWithTransaction
+        arguments: ['@vocabulary.word_register.with_policy_validation', '@App\Shared\Domain\Transaction\Transaction']
+    vocabulary.word_register.with_request_validation:
+        class: App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterUseCaseWithRequestValidation
+        arguments: ['@vocabulary.word_register.with_transaction', '@vocabulary.word_register.request_validator']
+    App\Vocabulary\Domain\Word\UseCase\Register\WordRegisterUseCase:
+        alias: vocabulary.word_register.with_request_validation
+
+    # --- Domaine : Update (meme empilement)
+    vocabulary.word_update.request_validator:
+        class: App\Vocabulary\Domain\Word\UseCase\Update\WordUpdateRequestValidator
+        arguments: ['@vocabulary.word_fields_validator']
+    vocabulary.word_update.policy_validator:
+        class: App\Vocabulary\Domain\Word\UseCase\Update\WordUpdatePolicyValidator
+        arguments:
+            - '@App\Vocabulary\Domain\Category\Service\ExistenceVerification\CategoryExistenceVerification'
+            - '@App\Vocabulary\Domain\Word\Service\ExistenceVerification\WordExistenceVerification'
+    vocabulary.word_update.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\Update\WordUpdateInteractor
+        arguments:
+            - '@App\Vocabulary\Domain\Word\Service\Command\WordUpdateCommand'
+            - '@App\Vocabulary\Domain\Word\Service\Query\WordRetrieveQuery'
+    vocabulary.word_update.with_policy_validation:
+        class: App\Vocabulary\Domain\Word\UseCase\Update\WordUpdateUseCaseWithPolicyValidation
+        arguments: ['@vocabulary.word_update.interactor', '@vocabulary.word_update.policy_validator']
+    vocabulary.word_update.with_transaction:
+        class: App\Vocabulary\Domain\Word\UseCase\Update\WordUpdateUseCaseWithTransaction
+        arguments: ['@vocabulary.word_update.with_policy_validation', '@App\Shared\Domain\Transaction\Transaction']
+    vocabulary.word_update.with_request_validation:
+        class: App\Vocabulary\Domain\Word\UseCase\Update\WordUpdateUseCaseWithRequestValidation
+        arguments: ['@vocabulary.word_update.with_transaction', '@vocabulary.word_update.request_validator']
+    App\Vocabulary\Domain\Word\UseCase\Update\WordUpdateUseCase:
+        alias: vocabulary.word_update.with_request_validation
+
+    # --- Domaine : Retrieve
+    vocabulary.word_retrieve.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\Retrieve\WordRetrieveInteractor
+        arguments: ['@App\Vocabulary\Domain\Word\Service\Query\WordRetrieveQuery']
+    App\Vocabulary\Domain\Word\UseCase\Retrieve\WordRetrieveUseCase:
+        alias: vocabulary.word_retrieve.interactor
+
+    # --- Domaine : Remove = transaction > interactor (supprime aussi les clips du mot)
+    vocabulary.word_remove.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\Remove\WordRemoveInteractor
+        arguments:
+            - '@App\Vocabulary\Domain\Word\Service\Command\WordRemoveCommand'
+            - '@App\Vocabulary\Domain\Word\UseCase\Remove\Service\WordAudioCleanup'
+    vocabulary.word_remove.with_transaction:
+        class: App\Vocabulary\Domain\Word\UseCase\Remove\WordRemoveUseCaseWithTransaction
+        arguments: ['@vocabulary.word_remove.interactor', '@App\Shared\Domain\Transaction\Transaction']
+    App\Vocabulary\Domain\Word\UseCase\Remove\WordRemoveUseCase:
+        alias: vocabulary.word_remove.with_transaction
+
+    # --- Domaine : List = validation de requete > interactor
+    vocabulary.word_list.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\List\WordListInteractor
+        arguments: ['@App\Vocabulary\Domain\Word\Service\Query\WordListQuery']
+    vocabulary.word_list.with_request_validation:
+        class: App\Vocabulary\Domain\Word\UseCase\List\WordListUseCaseWithRequestValidation
+        arguments: ['@vocabulary.word_list.interactor', '@vocabulary.word_list.request_validator']
+    App\Vocabulary\Domain\Word\UseCase\List\WordListUseCase:
+        alias: vocabulary.word_list.with_request_validation
+
+    # --- Domaine : Import = transaction > interactor
+    vocabulary.word_import.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\Import\WordImportInteractor
+        arguments:
+            - '@App\Shared\Domain\Identifier\IdentifierGenerator'
+            - '@App\Vocabulary\Domain\Category\Service\Command\CategoryEnsureCommand'
+            - '@App\Vocabulary\Domain\Word\Service\ExistenceVerification\WordExistenceVerification'
+            - '@App\Vocabulary\Domain\Word\Service\Command\WordRegisterCommand'
+    vocabulary.word_import.with_transaction:
+        class: App\Vocabulary\Domain\Word\UseCase\Import\WordImportUseCaseWithTransaction
+        arguments: ['@vocabulary.word_import.interactor', '@App\Shared\Domain\Transaction\Transaction']
+    App\Vocabulary\Domain\Word\UseCase\Import\WordImportUseCase:
+        alias: vocabulary.word_import.with_transaction
+
+    # --- Domaine : lectures
+    vocabulary.vocabulary_stats.interactor:
+        class: App\Vocabulary\Domain\Word\UseCase\Stats\VocabularyStatsInteractor
+        arguments: ['@App\Vocabulary\Domain\Word\Service\Query\VocabularyStatsQuery']
+    App\Vocabulary\Domain\Word\UseCase\Stats\VocabularyStatsUseCase:
+        alias: vocabulary.vocabulary_stats.interactor
+    vocabulary.category_list.interactor:
+        class: App\Vocabulary\Domain\Category\UseCase\List\CategoryListInteractor
+        arguments: ['@App\Vocabulary\Domain\Category\Service\Query\CategoryListQuery']
+    App\Vocabulary\Domain\Category\UseCase\List\CategoryListUseCase:
+        alias: vocabulary.category_list.interactor

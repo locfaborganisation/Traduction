@@ -1,0 +1,23 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\Shared\Infrastructure\:
+        resource: '../../src/Shared/Infrastructure/'
+
+    App\Shared\Presentation\:
+        resource: '../../src/Shared/Presentation/'
+
+    App\Shared\Presentation\Json\AudioUrlFormatter:
+        arguments:
+            $publicBaseUrl: '%app.public_base_url%'
+
+    App\Shared\Domain\Transaction\Transaction:
+        alias: App\Shared\Infrastructure\Doctrine\DoctrineTransaction
+
+    App\Shared\Domain\Identifier\IdentifierGenerator:
+        alias: App\Shared\Infrastructure\Uuid\UuidV7IdentifierGenerator
+
+    App\Shared\Domain\Clock\Clock:
+        alias: App\Shared\Infrastructure\System\SystemClock

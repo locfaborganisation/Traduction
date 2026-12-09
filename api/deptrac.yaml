@@ -1,0 +1,57 @@
+deptrac:
+  paths:
+    - ./src
+  exclude_files:
+    - '#.*Kernel\.php$#'
+
+  layers:
+    # --- Noyau partage
+    - name: SharedDomain
+      collectors:
+        - { type: classLike, value: '^App\\Shared\\Domain\\.*' }
+    - name: SharedInfrastructure
+      collectors:
+        - { type: classLike, value: '^App\\Shared\\Infrastructure\\.*' }
+    - name: SharedPresentation
+      collectors:
+        - { type: classLike, value: '^App\\Shared\\Presentation\\.*' }
+
+    # --- Vocabulary
+    - name: VocabularyDomain
+      collectors:
+        - { type: classLike, value: '^App\\Vocabulary\\Domain\\.*' }
+    - name: VocabularyInfrastructure
+      collectors:
+        - { type: classLike, value: '^App\\Vocabulary\\Infrastructure\\.*' }
+    - name: VocabularyPresentation
+      collectors:
+        - { type: classLike, value: '^App\\Vocabulary\\Presentation\\.*' }
+
+    # --- Speech
+    - name: SpeechDomain
+      collectors:
+        - { type: classLike, value: '^App\\Speech\\Domain\\.*' }
+    - name: SpeechInfrastructure
+      collectors:
+        - { type: classLike, value: '^App\\Speech\\Infrastructure\\.*' }
+    - name: SpeechPresentation
+      collectors:
+        - { type: classLike, value: '^App\\Speech\\Presentation\\.*' }
+
+    # --- Frameworks : interdits dans les domaines
+    - name: Framework
+      collectors:
+        - { type: classLike, value: '^(Symfony|Doctrine|Psr|Nelmio|Monolog)\\.*' }
+
+  ruleset:
+    SharedDomain: []
+    SharedInfrastructure: [SharedDomain, Framework]
+    SharedPresentation: [SharedDomain, Framework]
+
+    VocabularyDomain: [SharedDomain]
+    VocabularyInfrastructure: [VocabularyDomain, VocabularyPresentation, SharedDomain, SharedInfrastructure, SharedPresentation, SpeechDomain, Framework]
+    VocabularyPresentation: [VocabularyDomain, SharedDomain, SharedPresentation, Framework]
+
+    SpeechDomain: [SharedDomain]
+    SpeechInfrastructure: [SpeechDomain, SpeechPresentation, SharedDomain, SharedInfrastructure, SharedPresentation, Framework]
+    SpeechPresentation: [SpeechDomain, SharedDomain, SharedPresentation, Framework]

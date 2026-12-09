@@ -1,0 +1,49 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        profiling_collect_backtrace: '%kernel.debug%'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        auto_mapping: false
+        use_schema_editor_api: true
+        mappings:
+            Vocabulary:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Vocabulary/Infrastructure/Persistence/Doctrine/Entity'
+                prefix: 'App\Vocabulary\Infrastructure\Persistence\Doctrine\Entity'
+                alias: Vocabulary
+            Speech:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Speech/Infrastructure/Persistence/Doctrine/Entity'
+                prefix: 'App\Speech\Infrastructure\Persistence\Doctrine\Entity'
+                alias: Speech
+
+# Collation sensible aux accents : "où" et "ou" (comme les voyelles arabes) restent distincts.
+when@dev:
+    doctrine:
+        dbal:
+            default_table_options:
+                charset: utf8mb4
+                collate: utf8mb4_0900_as_ci
+
+when@prod:
+    doctrine:
+        dbal:
+            default_table_options:
+                charset: utf8mb4
+                collate: utf8mb4_0900_as_ci
+        orm:
+            query_cache_driver:
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool: null
+                doctrine.system_cache_pool:
+                    adapter: cache.system
