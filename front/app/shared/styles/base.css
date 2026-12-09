@@ -1,0 +1,54 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: var(--dj-space-0);
+  background: var(--dj-color-bg);
+  color: var(--dj-color-text);
+  font-family: var(--dj-font-sans);
+  font-size: var(--dj-font-size-md);
+  line-height: var(--dj-line-height-body);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-block: var(--dj-space-0);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: var(--dj-focus-ring-width) solid var(--dj-color-focus);
+  outline-offset: var(--dj-focus-ring-offset);
+}
+
+[lang="ar"],
+[dir="rtl"] {
+  font-family: var(--dj-font-arabic);
+  line-height: var(--dj-line-height-arabic);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "errors": {
+    "network": "Impossible de joindre le serveur. Vérifiez que l'API est démarrée.",
+    "notFound": "Élément introuvable.",
+    "validation": "Certaines informations sont invalides.",
+    "server": "Le serveur a rencontré une erreur. Réessayez dans un instant.",
+    "unknown": "Une erreur inattendue est survenue."
+  },
+  "nav": {
+    "main": "Navigation principale",
+    "skip": "Aller au contenu",
+    "study": "Réviser",
+    "words": "Mots",
+    "missingAudio": "Sans audio"
+  },
+  "categories": {
+    "title": "Catégories",
+    "all": "Toutes"
+  },
+  "search": {
+    "label": "Recherche",
+    "placeholder": "Français, phonétique ou arabe",
+    "clear": "Effacer la recherche"
+  },
+  "study": {
+    "title": "Apprendre le darija",
+    "settings": {
+      "title": "Réglages de la séance",
+      "direction": "Sens",
+      "frenchToDarija": "Français → Darija",
+      "darijaToFrench": "Darija → Français",
+      "order": "Ordre",
+      "random": "Aléatoire",
+      "sequential": "Dans l'ordre",
+      "allVisible": "Tout afficher (liste)",
+      "soundOnly": "Juste le son",
+      "showStats": "Statistiques"
+    },
+    "card": {
+      "title": "Carte de révision",
+      "translateFrench": "Traduisez en darija",
+      "translateDarija": "Traduisez en français",
+      "listen": "Écoutez, puis devinez le mot",
+      "hidden": "Réponse masquée",
+      "empty": "Aucun mot à réviser",
+      "emptyHint": "Changez de catégorie, effacez la recherche ou ajoutez des mots.",
+      "emptySound": "Aucun mot avec audio",
+      "emptySoundHint": "Désactivez « Juste le son » ou générez des audios.",
+      "manageWords": "Gérer les mots"
+    },
+    "actions": {
+      "reveal": "Voir la réponse",
+      "next": "Mot suivant",
+      "hint": "Indice",
+      "skip": "Passer"
+    },
+    "stats": {
+      "title": "Statistiques de la séance",
+      "position": "Carte {position} sur {total}",
+      "seen": "Vues",
+      "revealed": "Réponses",
+      "hints": "Indices",
+      "rounds": "Tours"
+    }
+  },
+  "audio": {
+    "toolbarTitle": "Audio du mot",
+    "play": "Écouter",
+    "stop": "Arrêter",
+    "playFailed": "Lecture impossible.",
+    "none": "Pas d'audio",
+    "generate": "Générer l'audio",
+    "regenerate": "Régénérer l'audio",
+    "generating": "Génération…",
+    "generateMissing": "Générer les audios manquants",
+    "batchSize": "Nombre de mots",
+    "generateMissingResult": "{generated} audios générés, {failed} échecs, {remaining} restants.",
+    "record": "Enregistrer ma voix",
+    "recording": "Enregistrement en cours",
+    "stopRecording": "Arrêter",
+    "saveRecording": "Envoyer",
+    "discardRecording": "Recommencer",
+    "problem": {
+      "tooLarge": "L'enregistrement dépasse 2 Mo. Enregistrez plus court.",
+      "denied": "Accès au micro refusé. Autorisez-le dans votre navigateur.",
+      "unsupported": "Ce navigateur ne permet pas l'enregistrement audio.",
+      "failed": "Le micro est inaccessible."
+    }
+  },
+  "audioClip": {
+    "source": {
+      "recorded": "Enregistré",
+      "generated": "Généré",
+      "legacy": "Historique"
+    }
+  },
+  "voice": {
+    "label": "Voix"
+  },
+  "words": {
+    "title": "Les mots",
+    "listTitle": "Liste des mots",
+    "new": "Nouveau mot",
+    "missingAudio": "Mots sans audio",
+    "total": "{count} mots",
+    "empty": "Aucun mot ne correspond.",
+    "page": "Page {page} sur {pageCount}",
+    "pagination": "Pagination",
+    "edit": "Modifier {word}",
+    "audioFilter": {
+      "label": "Audio",
+      "all": "Tous",
+      "with": "Avec audio",
+      "without": "Sans audio"
+    }
+  },
+  "missingAudio": {
+    "title": "Mots sans audio",
+    "coverage": "{withAudio} mots sur {words} ont un audio.",
+    "allDone": "Tous les mots ont un audio",
+    "allDoneHint": "Rien à générer pour cette sélection.",
+    "backToStudy": "Retour à la révision"
+  },
+  "wordForm": {
+    "createTitle": "Nouveau mot",
+    "editTitle": "Modifier le mot",
+    "french": "Français",
+    "phonetic": "Phonétique",
+    "arabic": "Arabe",
+    "category": "Catégorie",
+    "categoryPlaceholder": "Choisir une catégorie",
+    "create": "Ajouter le mot",
+    "update": "Enregistrer",
+    "delete": "Supprimer {word}",
+    "confirmDelete": "Confirmer la suppression de {word}",
+    "confirmYes": "Supprimer",
+    "backToWords": "Retour aux mots",
+    "errors": {
+      "required": "Ce champ est obligatoire."
+    }
+  }
+}
