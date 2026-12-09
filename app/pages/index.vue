@@ -121,7 +121,7 @@ async function loadCSV() {
 
 function parseCSV(data: any) : Line[] {
   return data.trim().split('\n').map((line: string) => {
-    const [fr, phonetic, ar, sound] = line.trim().split(';');  // Ajouter le son ici
+    const [fr, phonetic, ar, sound] = line.trim().split(';').map((cell: string) => cell.trim());
     return { fr: fr, phonetic: phonetic, ar: ar, sound: sound || undefined }; // Si aucun son, laisser undefined
   });
   //sound : https://tajinequiparle.com/prononciation-arabe-marocain/consonnes/
